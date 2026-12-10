@@ -18,7 +18,7 @@ const copy = {
     accessibility: 'Accessibility controls',
     routing: 'Automatic routing',
     tracking: 'Service request tracking',
-    sms: 'SMS / USSD fallback'
+    sms: 'SMS fallback'
   },
   sw: {
     title: 'Zana za athari ya jamii',
@@ -34,7 +34,7 @@ const copy = {
     accessibility: 'Udhibiti wa ufikivu',
     routing: 'Uelekezaji otomatiki',
     tracking: 'Ufuatiliaji wa maombi',
-    sms: 'SMS / USSD'
+    sms: 'SMS'
   }
 }
 
