@@ -15,7 +15,7 @@ const connectDB = async () => {
       throw new Error('MONGODB_URI is missing.')
     }
 
-    if (dnsServers?.length) {
+    if (process.env.NODE_ENV !== 'production' && dnsServers?.length) {
       dns.setServers(dnsServers)
     }
 
