@@ -1,10 +1,15 @@
 
 import express from 'express'
+import crypto from 'node:crypto'
 import { z } from 'zod'
 import Report from '../models/Report.js'
 import { protect } from '../middleware/authMiddleware.js'
 
 const router = express.Router()
+
+function createReferenceCode() {
+  return crypto.randomBytes(4).toString('hex').slice(0, 8).toUpperCase()
+}
 
 const reportSchema = z.object({
   title: z.string().trim().min(5).max(100),
@@ -51,6 +56,7 @@ router.post('/', protect, async (req, res, next) => {
     const report = await Report.create({
       ...result.data,
       submittedBy: req.user._id,
+      referenceCode: createReferenceCode(),
       routedTo: routeMap[result.data.category],
       timeline: [{
         status: 'Pending',
@@ -65,6 +71,7 @@ router.post('/', protect, async (req, res, next) => {
         id: report._id,
         title: report.title,
         status: report.status,
+        referenceCode: report.referenceCode,
         createdAt: report.createdAt
       }
     })

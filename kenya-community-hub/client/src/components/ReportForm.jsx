@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { submitReport } from '../services/api'
 import { Send, CheckCircle, AlertCircle } from 'lucide-react'
+import KenyaLocationMap from './KenyaLocationMap'
 
 const initialForm = {
   title: '',
@@ -190,6 +191,12 @@ export default function ReportForm() {
           Hide my exact location publicly
         </label>
       </div>
+
+      <KenyaLocationMap
+        latitude={form.latitude}
+        longitude={form.longitude}
+        onChange={({ latitude, longitude }) => setForm(current => ({ ...current, latitude, longitude }))}
+      />
 
       <div>
         <label className="mb-2 block text-sm font-bold">

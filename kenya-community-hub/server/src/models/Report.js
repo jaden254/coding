@@ -61,6 +61,14 @@ const reportSchema = new mongoose.Schema(
       default: 'public'
     },
 
+    referenceCode: {
+      type: String,
+      unique: true,
+      sparse: true,
+      uppercase: true,
+      trim: true
+    },
+
     routedTo: {
       type: String,
       trim: true,
