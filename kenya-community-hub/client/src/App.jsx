@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, createContext, useContext } from 'react'
+import { useEffect, useMemo, useState, useRef, createContext, useContext } from 'react'
 import {
   BrowserRouter,
   Routes,
@@ -694,9 +694,12 @@ function ForgotPasswordPage() {
   const [message, setMessage] = useState('')
   const [resetLink, setResetLink] = useState('')
   const [busy, setBusy] = useState(false)
+  const submitInProgress = useRef(false)
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (submitInProgress.current) return
+    submitInProgress.current = true
     setError('')
     setMessage('')
     setResetLink('')
@@ -709,6 +712,7 @@ function ForgotPasswordPage() {
       setError(err.message || 'Could not request a password reset.')
     } finally {
       setBusy(false)
+      submitInProgress.current = false
     }
   }
 
@@ -727,9 +731,11 @@ function ResetPasswordPage() {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const submitInProgress = useRef(false)
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (submitInProgress.current) return
     setError('')
     setMessage('')
     if (password.length < 12) {
@@ -740,6 +746,7 @@ function ResetPasswordPage() {
       setError('Passwords do not match.')
       return
     }
+    submitInProgress.current = true
     setBusy(true)
     try {
       const data = await resetPassword(token, password)
@@ -749,6 +756,7 @@ function ResetPasswordPage() {
       setError(err.message || 'Could not reset your password.')
     } finally {
       setBusy(false)
+      submitInProgress.current = false
     }
   }
 

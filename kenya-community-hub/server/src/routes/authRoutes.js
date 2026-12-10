@@ -12,13 +12,43 @@ import { protect } from '../middleware/authMiddleware.js'
 const router = Router()
 const isProduction = process.env.NODE_ENV === 'production'
 
-const authLimiter = rateLimit({
+const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   message: {
     message: 'Too many authentication attempts. Please try again later.'
+  }
+})
+
+const registerLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    message: 'Too many account creation attempts. Please try again later.'
+  }
+})
+
+const forgotPasswordLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    message: 'Too many password reset requests. Please try again later.'
+  }
+})
+
+const resetPasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    message: 'Too many password reset attempts. Please try again later.'
   }
 })
 
@@ -112,7 +142,7 @@ async function sendPasswordResetEmail(email, resetUrl) {
   })
 }
 
-router.post('/register', authLimiter, async (req, res) => {
+router.post('/register', registerLimiter, async (req, res) => {
   try {
     const parsed = registerSchema.safeParse(req.body)
 
@@ -159,7 +189,7 @@ router.post('/register', authLimiter, async (req, res) => {
   }
 })
 
-router.post('/login', authLimiter, async (req, res) => {
+router.post('/login', loginLimiter, async (req, res) => {
   try {
     const parsed = loginSchema.safeParse(req.body)
 
@@ -200,7 +230,7 @@ router.post('/login', authLimiter, async (req, res) => {
   }
 })
 
-router.post('/forgot-password', authLimiter, async (req, res) => {
+router.post('/forgot-password', forgotPasswordLimiter, async (req, res) => {
   try {
     const parsed = forgotPasswordSchema.safeParse(req.body)
 
@@ -250,7 +280,7 @@ router.post('/forgot-password', authLimiter, async (req, res) => {
   }
 })
 
-router.post('/reset-password', authLimiter, async (req, res) => {
+router.post('/reset-password', resetPasswordLimiter, async (req, res) => {
   try {
     const parsed = resetPasswordSchema.safeParse(req.body)
 
@@ -261,21 +291,40 @@ router.post('/reset-password', authLimiter, async (req, res) => {
     }
 
     const tokenHash = crypto.createHash('sha256').update(parsed.data.token).digest('hex')
-    const user = await User.findOne({
-      resetPasswordTokenHash: tokenHash,
-      resetPasswordExpires: { $gt: new Date() }
-    }).select('+password +resetPasswordTokenHash +resetPasswordExpires')
+    const passwordHash = await bcrypt.hash(parsed.data.password, 12)
+    const user = await User.findOneAndUpdate(
+      {
+        resetPasswordTokenHash: tokenHash,
+        resetPasswordExpires: { $gt: new Date() }
+      },
+      {
+        $set: { password: passwordHash },
+        $unset: {
+          resetPasswordTokenHash: '',
+          resetPasswordExpires: ''
+        }
+      },
+      {
+        new: true,
+        runValidators: true
+      }
+    ).select('+password')
 
     if (!user) {
+      const tokenRecord = await User.findOne({
+        resetPasswordTokenHash: tokenHash
+      }).select('+resetPasswordExpires')
+
+      if (tokenRecord?.resetPasswordExpires <= new Date()) {
+        return res.status(400).json({
+          message: 'This password reset link has expired. Request a new reset link.'
+        })
+      }
+
       return res.status(400).json({
-        message: 'This password reset link is invalid or has expired.'
+        message: 'This password reset link has already been used or is no longer valid.'
       })
     }
-
-    user.password = await bcrypt.hash(parsed.data.password, 12)
-    user.resetPasswordTokenHash = undefined
-    user.resetPasswordExpires = undefined
-    await user.save()
 
     return res.json({
       message: 'Your password has been reset. You can now sign in.'
