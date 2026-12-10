@@ -43,6 +43,57 @@ const reportSchema = new mongoose.Schema(
       trim: true
     },
 
+    latitude: {
+      type: Number,
+      min: -90,
+      max: 90
+    },
+
+    longitude: {
+      type: Number,
+      min: -180,
+      max: 180
+    },
+
+    privacyLevel: {
+      type: String,
+      enum: ['public', 'private'],
+      default: 'public'
+    },
+
+    routedTo: {
+      type: String,
+      trim: true,
+      maxlength: 120
+    },
+
+    confirmations: [{
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User'
+    }],
+
+    confirmationCount: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+
+    timeline: [{
+      status: {
+        type: String,
+        required: true
+      },
+      note: {
+        type: String,
+        trim: true,
+        maxlength: 300
+      },
+      at: {
+        type: Date,
+        default: Date.now
+      }
+    }],
+
     submittedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
@@ -69,6 +120,7 @@ const reportSchema = new mongoose.Schema(
 )
 
 reportSchema.index({ submittedBy: 1, createdAt: -1 })
+reportSchema.index({ county: 1, category: 1, status: 1 })
 
 const Report = mongoose.model('Report', reportSchema)
 

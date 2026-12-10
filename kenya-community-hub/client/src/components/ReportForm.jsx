@@ -1,5 +1,5 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { submitReport } from '../services/api'
 import { Send, CheckCircle, AlertCircle } from 'lucide-react'
 
@@ -8,7 +8,10 @@ const initialForm = {
   description: '',
   category: 'Roads',
   county: '',
-  location: ''
+  location: '',
+  latitude: undefined,
+  longitude: undefined,
+  privacyLevel: 'public'
 }
 
 
@@ -66,6 +69,32 @@ export default function ReportForm() {
   const [form, setForm] = useState(initialForm)
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState(null)
+  const [locating, setLocating] = useState(false)
+
+  useEffect(() => {
+    async function syncQueue() {
+      if (!navigator.onLine) return
+      const queue = JSON.parse(localStorage.getItem('community-report-queue') || '[]')
+      if (!queue.length) return
+
+      const remaining = []
+      for (const report of queue) {
+        try {
+          const details = { ...report }
+          delete details.queuedAt
+          await submitReport(details)
+        } catch {
+          remaining.push(report)
+        }
+      }
+
+      localStorage.setItem('community-report-queue', JSON.stringify(remaining))
+    }
+
+    syncQueue()
+    window.addEventListener('online', syncQueue)
+    return () => window.removeEventListener('online', syncQueue)
+  }, [])
 
   const handleChange = (e) => {
     setForm({
@@ -89,13 +118,47 @@ export default function ReportForm() {
 
       setForm(initialForm)
     } catch (error) {
+      let queued = false
+      if (!navigator.onLine || error.message.includes('fetch')) {
+        const queue = JSON.parse(localStorage.getItem('community-report-queue') || '[]')
+        queue.push({ ...form, queuedAt: new Date().toISOString() })
+        localStorage.setItem('community-report-queue', JSON.stringify(queue))
+        queued = true
+      }
       setMessage({
         type: 'error',
-        text: error.message
+        text: queued
+          ? `${error.message} Your report was saved offline and will sync when the connection returns.`
+          : error.message
       })
     } finally {
       setLoading(false)
     }
+
+  }
+
+  function locateMe() {
+    if (!navigator.geolocation) {
+      setMessage({ type: 'error', text: 'Location services are not supported by this browser.' })
+      return
+    }
+
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        setForm(current => ({
+          ...current,
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude
+        }))
+        setLocating(false)
+      },
+      () => {
+        setMessage({ type: 'error', text: 'Location permission was not granted. You can continue without coordinates.' })
+        setLocating(false)
+      },
+      { enableHighAccuracy: false, timeout: 8000 }
+    )
   }
 
   const fieldClass =
@@ -118,6 +181,14 @@ export default function ReportForm() {
           placeholder="e.g. Damaged road in our neighbourhood"
           className={fieldClass}
         />
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <button type="button" onClick={locateMe} disabled={locating} className="rounded-xl border border-green-200 px-4 py-3 text-sm font-bold text-[#1b6847] hover:bg-green-50 disabled:opacity-60">{locating ? 'Finding location...' : 'Use my current location'}</button>
+        <label className="flex items-center gap-3 rounded-xl border border-gray-200 px-4 py-3 text-sm text-gray-700">
+          <input type="checkbox" checked={form.privacyLevel === 'private'} onChange={event => setForm(current => ({ ...current, privacyLevel: event.target.checked ? 'private' : 'public' }))} />
+          Hide my exact location publicly
+        </label>
       </div>
 
       <div>

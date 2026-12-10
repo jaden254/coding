@@ -16,6 +16,7 @@ import adminRoutes from './routes/adminRoutes.js'
 import partnerRoutes from './routes/partnerRoutes.js'
 import liveRoutes from './routes/liveRoutes.js'
 import serviceSubmissionRoutes from './routes/serviceSubmissionRoutes.js'
+import communityRoutes from './routes/communityRoutes.js'
 
 const app = express()
 const isProduction = process.env.NODE_ENV === 'production'
@@ -104,6 +105,7 @@ app.use('/api/service-submissions', reportLimiter, serviceSubmissionRoutes)
 app.use('/api/admin', adminRoutes)
 app.use('/api/partners', partnerRoutes)
 app.use('/api/live', liveRoutes)
+app.use('/api/community', communityRoutes)
 
 app.use((req, res) => {
   res.status(404).json({

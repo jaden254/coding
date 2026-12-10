@@ -35,9 +35,21 @@ const userSchema = new mongoose.Schema(
       select: false
     },
 
+    notificationPreference: {
+      type: String,
+      enum: ['email', 'none'],
+      default: 'email'
+    },
+
+    partnerName: {
+      type: String,
+      trim: true,
+      maxlength: 120
+    },
+
     role: {
       type: String,
-      enum: ['citizen', 'moderator', 'admin'],
+      enum: ['citizen', 'moderator', 'partner', 'admin'],
       default: 'citizen'
     },
 

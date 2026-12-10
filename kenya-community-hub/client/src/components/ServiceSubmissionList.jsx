@@ -24,6 +24,7 @@ export default function ServiceSubmissionList({ submissions, loading, onRefresh 
           <p className="mt-2 text-sm text-gray-600">{submission.details}</p>
           {(submission.location || submission.county) && <p className="mt-2 text-xs text-gray-400">{[submission.location, submission.county].filter(Boolean).join(', ')}</p>}
           <p className="mt-2 text-xs text-gray-400">{submission.createdAt ? new Date(submission.createdAt).toLocaleString('en-KE') : ''}</p>
+          {submission.timeline?.length > 0 && <div className="mt-3 border-t border-gray-100 pt-3"><p className="text-xs font-bold uppercase tracking-wider text-gray-400">Status timeline</p><div className="mt-2 space-y-2">{submission.timeline.slice(-4).map((event, index) => <div key={`${event.at}-${index}`} className="text-xs text-gray-500"><span className="font-bold text-[#1b6847]">{event.status}</span> · {event.note || 'Updated'} · {event.at ? new Date(event.at).toLocaleString('en-KE') : ''}</div>)}</div></div>}
         </article>
       ))}
       <button onClick={onRefresh} className="inline-flex items-center gap-2 text-sm font-bold text-[#1b6847] hover:underline"><RefreshCw size={15} />Refresh requests</button>

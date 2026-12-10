@@ -63,6 +63,8 @@ import ReportForm from './components/ReportForm'
 import ServiceSubmissionForm from './components/ServiceSubmissionForm'
 import ServiceSubmissionList from './components/ServiceSubmissionList'
 import ServiceSubmissionReviewTable from './components/ServiceSubmissionReviewTable'
+import CommunityImpactPage from './components/CommunityImpactPage'
+import PartnerDashboardPage from './components/PartnerDashboardPage'
 
 const services = [
   {
@@ -277,12 +279,13 @@ function Navbar() {
             </div>
           ))}
           <a href="/#about" className="rounded-lg px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-green-50 hover:text-[#103d2b]">About</a>
+          <Link to="/community-impact" className="rounded-lg px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-green-50 hover:text-[#103d2b]">Community impact</Link>
         </nav>
 
         <div className="hidden items-center gap-2 lg:flex">
           {loading ? <span className="px-3 text-sm text-gray-400">Checking account...</span> : user ? (
             <>
-              <Link to={user.role === 'admin' ? '/admin' : user.role === 'moderator' ? '/moderator' : '/citizen'} className="inline-flex items-center gap-2 rounded-xl bg-green-50 px-4 py-2.5 text-sm font-bold text-[#103d2b] hover:bg-green-100"><LayoutDashboard size={17} />Dashboard</Link>
+              <Link to={user.role === 'admin' ? '/admin' : user.role === 'moderator' ? '/moderator' : user.role === 'partner' ? '/partner' : '/citizen'} className="inline-flex items-center gap-2 rounded-xl bg-green-50 px-4 py-2.5 text-sm font-bold text-[#103d2b] hover:bg-green-100"><LayoutDashboard size={17} />Dashboard</Link>
               <button onClick={handleLogout} className="inline-flex items-center gap-2 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-bold text-gray-700 hover:bg-gray-50"><LogOut size={16} />Sign out</button>
             </>
           ) : (
@@ -313,8 +316,9 @@ function Navbar() {
               </details>
             ))}
             <a onClick={() => setMobileOpen(false)} href="/#about" className="rounded-lg px-3 py-3 font-semibold hover:bg-green-50">About</a>
+            <Link onClick={() => setMobileOpen(false)} to="/community-impact" className="rounded-lg px-3 py-3 font-semibold hover:bg-green-50">Community impact</Link>
             {user ? (
-              <><Link onClick={() => setMobileOpen(false)} to={user.role === 'admin' ? '/admin' : user.role === 'moderator' ? '/moderator' : '/citizen'} className="rounded-lg bg-green-50 px-3 py-3 font-bold text-[#103d2b]">My dashboard</Link><button onClick={handleLogout} className="rounded-lg px-3 py-3 text-left font-semibold text-gray-700 hover:bg-gray-50">Sign out</button></>
+              <><Link onClick={() => setMobileOpen(false)} to={user.role === 'admin' ? '/admin' : user.role === 'moderator' ? '/moderator' : user.role === 'partner' ? '/partner' : '/citizen'} className="rounded-lg bg-green-50 px-3 py-3 font-bold text-[#103d2b]">My dashboard</Link><button onClick={handleLogout} className="rounded-lg px-3 py-3 text-left font-semibold text-gray-700 hover:bg-gray-50">Sign out</button></>
             ) : (
               <><Link onClick={() => setMobileOpen(false)} to="/login" className="rounded-lg px-3 py-3 font-semibold">Sign in</Link><Link onClick={() => setMobileOpen(false)} to="/register" className="rounded-lg bg-[#103d2b] px-3 py-3 font-bold text-white">Create account</Link></>
             )}
@@ -769,7 +773,7 @@ function ResetPasswordPage() {
 function ReportList({ reports, loading, onRefresh }) {
   if (loading) return <div className="rounded-xl bg-gray-50 p-6 text-sm text-gray-500">Loading your reports...</div>
   if (!reports.length) return <div className="rounded-xl bg-gray-50 p-6 text-center"><ClipboardList className="mx-auto text-gray-400" size={30} /><p className="mt-3 font-bold text-gray-700">No reports submitted yet</p><p className="mt-1 text-sm text-gray-500">Your Mtaa Watch submissions will appear here.</p></div>
-  return <div className="space-y-3">{reports.map(report => <div key={report._id} className="rounded-xl border border-gray-100 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h4 className="font-bold text-gray-900">{report.title}</h4><span className="rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-[#1b6847]">{report.status}</span></div><p className="mt-2 text-sm text-gray-600">{report.description}</p><p className="mt-2 text-xs text-gray-400">{report.location}, {report.county} · {report.createdAt ? new Date(report.createdAt).toLocaleDateString('en-KE') : ''}</p></div>)}<button onClick={onRefresh} className="inline-flex items-center gap-2 text-sm font-bold text-[#1b6847] hover:underline"><RefreshCw size={15} />Refresh reports</button></div>
+  return <div className="space-y-3">{reports.map(report => <div key={report._id} className="rounded-xl border border-gray-100 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h4 className="font-bold text-gray-900">{report.title}</h4><span className="rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-[#1b6847]">{report.status}</span></div><p className="mt-2 text-sm text-gray-600">{report.description}</p><p className="mt-2 text-xs text-gray-400">{report.location}, {report.county} · {report.createdAt ? new Date(report.createdAt).toLocaleDateString('en-KE') : ''}</p>{report.timeline?.length > 0 && <div className="mt-3 border-t border-gray-100 pt-3"><p className="text-xs font-bold uppercase tracking-wider text-gray-400">Status timeline</p>{report.timeline.slice(-4).map((event, index) => <p key={`${event.at}-${index}`} className="mt-1 text-xs text-gray-500"><span className="font-bold text-[#1b6847]">{event.status}</span> · {event.note || 'Updated'} · {event.at ? new Date(event.at).toLocaleString('en-KE') : ''}</p>)}</div>}</div>)}<button onClick={onRefresh} className="inline-flex items-center gap-2 text-sm font-bold text-[#1b6847] hover:underline"><RefreshCw size={15} />Refresh reports</button></div>
 }
 
 function ServiceWorkspacePage() {
@@ -842,6 +846,7 @@ function DashboardRedirect() {
   const { user } = useAuth()
   if (user?.role === 'admin') return <Navigate to="/admin" replace />
   if (user?.role === 'moderator') return <Navigate to="/moderator" replace />
+  if (user?.role === 'partner') return <Navigate to="/partner" replace />
   return <Navigate to="/citizen" replace />
 }
 
@@ -1065,7 +1070,7 @@ function AdminDashboardPage() {
     {error && <div role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</div>}{notice && <div role="status" className="mt-6 rounded-xl bg-green-50 p-4 text-sm text-green-800">{notice}</div>}
     <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><MetricCard label="Registered accounts" value={loading ? '—' : users.length} /><MetricCard label="Citizens" value={loading ? '—' : citizenCount} /><MetricCard label="Moderators" value={loading ? '—' : moderatorCount} /><MetricCard label="Reports still active" value={loading ? '—' : unresolvedCount} /></section>
     <section className="mt-10 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-extrabold">User and role management</h2><p className="mt-1 text-sm text-gray-500">Assign moderator access to trusted accounts. New registrations remain citizens.</p></div><button onClick={() => { setLoading(true); setError(''); setReloadKey(value => value + 1) }} className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-bold hover:bg-gray-50">Refresh data</button></div>
-      {loading ? <p className="mt-6 text-sm text-gray-500">Loading user accounts...</p> : users.length === 0 ? <p className="mt-6 rounded-xl bg-gray-50 p-6 text-sm text-gray-600">No accounts are available yet.</p> : <div className="mt-6 overflow-x-auto"><table className="w-full min-w-[740px] text-left text-sm"><thead><tr className="border-b text-xs uppercase tracking-wider text-gray-400"><th className="px-3 py-3">Name</th><th className="px-3 py-3">Email</th><th className="px-3 py-3">Current role</th><th className="px-3 py-3">Change role</th><th className="px-3 py-3">Account</th></tr></thead><tbody>{users.map(person => <tr key={person._id} className="border-b border-gray-100"><td className="px-3 py-4 font-semibold">{person.name}</td><td className="px-3 py-4">{person.email}</td><td className="px-3 py-4 capitalize">{person.role}</td><td className="px-3 py-4">{person.role === 'admin' || person._id === (user?._id || user?.id) ? <span className="text-xs text-gray-400">Protected account</span> : <select aria-label={`Change role for ${person.name}`} disabled={busyUserId === person._id} value={person.role} onChange={event => changeUserRole(person, event.target.value)} className="rounded-lg border border-gray-200 px-2 py-2 text-xs outline-none focus:border-green-700 disabled:opacity-50"><option value="citizen">Citizen</option><option value="moderator">Moderator</option></select>}</td><td className="px-3 py-4"><span className={`rounded-full px-3 py-1 text-xs font-bold ${person.isActive === false ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}`}>{person.isActive === false ? 'Inactive' : 'Active'}</span></td></tr>)}</tbody></table></div>}
+      {loading ? <p className="mt-6 text-sm text-gray-500">Loading user accounts...</p> : users.length === 0 ? <p className="mt-6 rounded-xl bg-gray-50 p-6 text-sm text-gray-600">No accounts are available yet.</p> : <div className="mt-6 overflow-x-auto"><table className="w-full min-w-[740px] text-left text-sm"><thead><tr className="border-b text-xs uppercase tracking-wider text-gray-400"><th className="px-3 py-3">Name</th><th className="px-3 py-3">Email</th><th className="px-3 py-3">Current role</th><th className="px-3 py-3">Change role</th><th className="px-3 py-3">Account</th></tr></thead><tbody>{users.map(person => <tr key={person._id} className="border-b border-gray-100"><td className="px-3 py-4 font-semibold">{person.name}</td><td className="px-3 py-4">{person.email}</td><td className="px-3 py-4 capitalize">{person.role}</td><td className="px-3 py-4">{person.role === 'admin' || person._id === (user?._id || user?.id) ? <span className="text-xs text-gray-400">Protected account</span> : <select aria-label={`Change role for ${person.name}`} disabled={busyUserId === person._id} value={person.role} onChange={event => changeUserRole(person, event.target.value)} className="rounded-lg border border-gray-200 px-2 py-2 text-xs outline-none focus:border-green-700 disabled:opacity-50"><option value="citizen">Citizen</option><option value="moderator">Moderator</option><option value="partner">Partner</option></select>}</td><td className="px-3 py-4"><span className={`rounded-full px-3 py-1 text-xs font-bold ${person.isActive === false ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}`}>{person.isActive === false ? 'Inactive' : 'Active'}</span></td></tr>)}</tbody></table></div>}
     </section>
     <section className="mt-10 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm"><h2 className="text-xl font-extrabold">Community report oversight</h2><p className="mt-1 text-sm text-gray-500">Administrators can review the report queue and update progress status.</p>{loading ? <p className="mt-6 text-sm text-gray-500">Loading reports...</p> : <ReportReviewTable reports={reports} onStatusChange={changeStatus} busyReportId={busyReportId} statuses={statusOptions} />}</section>
     <section className="mt-10 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm"><h2 className="text-xl font-extrabold">Service request oversight</h2><p className="mt-1 text-sm text-gray-500">Review requests submitted through all service workspaces.</p>{loading ? <p className="mt-6 text-sm text-gray-500">Loading service requests...</p> : <ServiceSubmissionReviewTable submissions={serviceSubmissions} onStatusChange={changeServiceSubmissionStatus} busySubmissionId={busySubmissionId} statuses={serviceStatusOptions} />}</section>
@@ -1086,6 +1091,8 @@ function AppRoutes() {
     <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
     <Route path="/services/:slug" element={<ServiceDetailsPage />} />
     <Route path="/partners" element={<PartnersPage />} />
+    <Route path="/community-impact" element={<CommunityImpactPage Navbar={Navbar} Footer={Footer} />} />
+    <Route path="/partner" element={<RoleRoute allowedRoles={['partner']}><PartnerDashboardPage Navbar={Navbar} Footer={Footer} /></RoleRoute>} />
     <Route path="/workspace/:slug" element={<ProtectedRoute><ServiceWorkspacePage /></ProtectedRoute>} />
     <Route path="/dashboard" element={<ProtectedRoute><DashboardRedirect /></ProtectedRoute>} />
     <Route path="/citizen" element={<RoleRoute allowedRoles={['citizen']}><CitizenDashboardPage /></RoleRoute>} />

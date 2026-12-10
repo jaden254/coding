@@ -83,6 +83,34 @@ export function getLiveOpportunities() {
   return request('/live/opportunities')
 }
 
+export function getCommunityOverview() {
+  return request('/community/overview')
+}
+
+export function confirmCommunityReport(reportId) {
+  return request(`/community/reports/${encodeURIComponent(reportId)}/confirm`, {
+    method: 'POST'
+  })
+}
+
+export function updateNotificationPreference(preference) {
+  return request('/community/notifications', {
+    method: 'POST',
+    body: JSON.stringify({ preference })
+  })
+}
+
+export function getPartnerSubmissions() {
+  return request('/community/partner/submissions')
+}
+
+export function updatePartnerSubmissionStatus(submissionId, status, note) {
+  return request(`/community/partner/submissions/${encodeURIComponent(submissionId)}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status, note })
+  })
+}
+
 export function getMyReports() {
   return request('/reports/mine')
 }

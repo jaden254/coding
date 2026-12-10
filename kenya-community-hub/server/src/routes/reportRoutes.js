@@ -19,8 +19,21 @@ const reportSchema = z.object({
     'Other'
   ]),
   county: z.string().trim().min(2).max(60),
-  location: z.string().trim().min(2).max(150)
+  location: z.string().trim().min(2).max(150),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+  privacyLevel: z.enum(['public', 'private']).optional()
 }).strict()
+
+const routeMap = {
+  Roads: 'County Roads and Infrastructure Department',
+  Water: 'County Water and Sewerage Department',
+  Garbage: 'County Environment and Waste Department',
+  Drainage: 'County Drainage and Works Department',
+  Electricity: 'Kenya Power Regional Office',
+  Security: 'County Security and Community Policing',
+  Other: 'County Community Support Desk'
+}
 
 // Submit a community report
 router.post('/', protect, async (req, res, next) => {
@@ -37,7 +50,12 @@ router.post('/', protect, async (req, res, next) => {
 
     const report = await Report.create({
       ...result.data,
-      submittedBy: req.user._id
+      submittedBy: req.user._id,
+      routedTo: routeMap[result.data.category],
+      timeline: [{
+        status: 'Pending',
+        note: `Submitted and routed to ${routeMap[result.data.category]}.`
+      }]
     })
 
     res.status(201).json({
@@ -80,14 +98,21 @@ router.get('/', async (req, res, next) => {
         $in: ['Verified', 'Forwarded', 'In Progress', 'Resolved']
       }
     })
-      .select('title category county location status createdAt')
+      .select('title category county location latitude longitude privacyLevel routedTo confirmationCount status timeline createdAt')
       .sort({ createdAt: -1 })
       .limit(20)
       .lean()
 
+    const safeReports = reports.map(report => ({
+      ...report,
+      location: report.privacyLevel === 'private' ? 'Hidden for privacy' : report.location,
+      latitude: report.privacyLevel === 'private' ? undefined : report.latitude,
+      longitude: report.privacyLevel === 'private' ? undefined : report.longitude
+    }))
+
     res.json({
       success: true,
-      reports
+      reports: safeReports
     })
   } catch (error) {
     next(error)

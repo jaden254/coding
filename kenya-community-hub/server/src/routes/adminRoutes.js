@@ -4,6 +4,7 @@ import { z } from 'zod'
 import Report from '../models/Report.js'
 import ServiceSubmission from '../models/ServiceSubmission.js'
 import User from '../models/User.js'
+import nodemailer from 'nodemailer'
 import { protect, authorize } from '../middleware/authMiddleware.js'
 
 const router = Router()
@@ -12,7 +13,7 @@ const router = Router()
 router.use(protect)
 
 const roleSchema = z.object({
-  role: z.enum(['citizen', 'moderator'])
+  role: z.enum(['citizen', 'moderator', 'partner'])
 })
 
 const statusSchema = z.object({
@@ -23,11 +24,36 @@ function validObjectId(value) {
   return mongoose.Types.ObjectId.isValid(value)
 }
 
+async function notifyStatusUpdate(user, report) {
+  if (!user?.email || user.notificationPreference === 'none') return
+
+  const host = process.env.SMTP_HOST
+  const from = process.env.SMTP_FROM || process.env.SMTP_USER
+  if (!host || !from) return
+
+  const transporter = nodemailer.createTransport({
+    host,
+    port: Number(process.env.SMTP_PORT || 587),
+    secure: process.env.SMTP_SECURE === 'true',
+    auth: process.env.SMTP_USER && process.env.SMTP_PASS
+      ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+      : undefined
+  })
+
+  await transporter.sendMail({
+    from,
+    to: user.email,
+    subject: `Your community report is now ${report.status}`,
+    text: `${report.title} has moved to ${report.status}.`,
+    html: `<p><strong>${report.title}</strong> has moved to <strong>${report.status}</strong>.</p>`
+  })
+}
+
 // Moderators and administrators can review community reports.
 router.get('/reports', authorize('moderator', 'admin'), async (req, res) => {
   try {
     const reports = await Report.find()
-      .populate('submittedBy', 'name')
+      .populate('submittedBy', 'name email notificationPreference')
       .sort({ createdAt: -1 })
       .limit(200)
 
@@ -64,11 +90,24 @@ router.patch('/reports/:id/status', authorize('moderator', 'admin'), async (req,
   try {
     const report = await Report.findByIdAndUpdate(
       req.params.id,
-      { status: parsed.data.status },
+      {
+        status: parsed.data.status,
+        $push: {
+          timeline: {
+            status: parsed.data.status,
+            note: 'Status updated by a moderator.'
+          }
+        }
+      },
       { new: true, runValidators: true }
-    ).populate('submittedBy', 'name')
+    ).populate('submittedBy', 'name email notificationPreference')
 
     if (!report) return res.status(404).json({ message: 'Report not found.' })
+    try {
+      await notifyStatusUpdate(report.submittedBy, report)
+    } catch (error) {
+      console.error('Report status email failed:', error.message)
+    }
     return res.json({ message: 'Report status updated.', report })
   } catch (error) {
     console.error('Report status update failed:', error.message)
@@ -109,7 +148,15 @@ router.patch('/service-submissions/:id/status', authorize('moderator', 'admin'),
   try {
     const submission = await ServiceSubmission.findByIdAndUpdate(
       req.params.id,
-      { status: parsed.data.status },
+      {
+        status: parsed.data.status,
+        $push: {
+          timeline: {
+            status: parsed.data.status,
+            note: 'Status updated by a moderator.'
+          }
+        }
+      },
       { new: true, runValidators: true }
     ).populate('submittedBy', 'name email')
 

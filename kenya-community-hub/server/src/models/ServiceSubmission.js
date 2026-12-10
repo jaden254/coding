@@ -51,7 +51,22 @@ const serviceSubmissionSchema = new mongoose.Schema(
       type: String,
       enum: ['Pending', 'Under Review', 'Forwarded', 'In Progress', 'Resolved', 'Rejected'],
       default: 'Pending'
-    }
+    },
+    timeline: [{
+      status: {
+        type: String,
+        required: true
+      },
+      note: {
+        type: String,
+        trim: true,
+        maxlength: 300
+      },
+      at: {
+        type: Date,
+        default: Date.now
+      }
+    }]
   },
   {
     timestamps: true

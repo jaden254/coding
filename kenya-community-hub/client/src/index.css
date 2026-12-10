@@ -41,3 +41,17 @@ button {
   background: #14532d;
   color: white;
 }
+
+.community-large-text {
+  font-size: 112%;
+}
+
+.community-high-contrast body {
+  background: #ffffff;
+  color: #000000;
+}
+
+.community-high-contrast a,
+.community-high-contrast button {
+  outline-color: #000000;
+}
