@@ -45,6 +45,9 @@ import {
   getCurrentUser,
   logoutUser,
   getReports,
+  getPartners,
+  getLiveResourceData,
+  getLiveOpportunities,
   getMyReports,
   getAdminReports,
   updateReportStatus,
@@ -58,6 +61,7 @@ const services = [
     slug: 'kazi-connect',
     name: 'Kazi Connect',
     group: 'Opportunities',
+    partnerCategory: 'opportunities',
     icon: BriefcaseBusiness,
     description: 'Discover employment, internships, attachments and career opportunities.',
     features: ['Explore job and internship information', 'Find career guidance resources', 'Learn about volunteering opportunities']
@@ -66,6 +70,7 @@ const services = [
     slug: 'elimu-connect',
     name: 'Elimu Connect',
     group: 'Opportunities',
+    partnerCategory: 'opportunities',
     icon: GraduationCap,
     description: 'Find scholarships, bursaries, learning resources and education support.',
     features: ['Explore scholarship and bursary information', 'Find learning resources', 'Discover education and training pathways']
@@ -74,6 +79,7 @@ const services = [
     slug: 'kilimo-connect',
     name: 'Kilimo Connect',
     group: 'Resources',
+    partnerCategory: 'resources',
     icon: Sprout,
     description: 'Connect farmers with buyers, markets and agricultural information.',
     features: ['Access farming information', 'Explore market and buyer resources', 'Discover agricultural programmes']
@@ -82,6 +88,7 @@ const services = [
     slug: 'soko-kenya',
     name: 'Soko Kenya',
     group: 'Business',
+    partnerCategory: 'services',
     icon: Store,
     description: 'Discover local businesses, products and services across Kenya.',
     features: ['Explore local enterprise resources', 'Learn how to promote a business', 'Discover business support information']
@@ -90,6 +97,7 @@ const services = [
     slug: 'mtaa-watch',
     name: 'Mtaa Watch',
     group: 'Community',
+    partnerCategory: 'community',
     icon: MapPin,
     description: 'Report community challenges and follow their progress.',
     features: ['Submit a community report', 'Track your submitted reports', 'Read verified public updates']
@@ -98,6 +106,7 @@ const services = [
     slug: 'huduma-guide',
     name: 'Huduma Guide',
     group: 'Public information',
+    partnerCategory: 'services',
     icon: Landmark,
     description: 'Find information and links to important public services.',
     features: ['Explore public-service information', 'Find guidance on common processes', 'Locate useful official resources']
@@ -106,6 +115,7 @@ const services = [
     slug: 'community-voice',
     name: 'Community Voice',
     group: 'Community',
+    partnerCategory: 'community',
     icon: MessageCircle,
     description: 'Share ideas, discuss local challenges and support community development.',
     features: ['Explore community discussion topics', 'Share ideas for local improvement', 'Discover community initiatives']
@@ -114,6 +124,7 @@ const services = [
     slug: 'help-centre',
     name: 'Help Centre',
     group: 'Support',
+    partnerCategory: 'services',
     icon: LifeBuoy,
     description: 'Find useful resources, support organizations and community information.',
     features: ['Find platform guidance', 'Explore community support resources', 'Learn how to use the Hub safely']
@@ -122,6 +133,7 @@ const services = [
     slug: 'afya-connect',
     name: 'Afya Connect',
     group: 'Resources',
+    partnerCategory: 'resources',
     icon: HeartPulse,
     description: 'Explore reliable health information and community wellness programmes.',
     features: ['Read general health information', 'Explore public health campaigns', 'Find community wellness resources']
@@ -130,6 +142,7 @@ const services = [
     slug: 'mazingira-connect',
     name: 'Mazingira Connect',
     group: 'Community',
+    partnerCategory: 'community',
     icon: Leaf,
     description: 'Discover environmental initiatives and community clean-up activities.',
     features: ['Explore environmental campaigns', 'Discover community clean-ups', 'Learn about waste and conservation']
@@ -327,16 +340,106 @@ function ServiceCard({ service }) {
   )
 }
 
+function PartnerCard({ partner }) {
+  return (
+    <a
+      href={partner.websiteUrl}
+      target="_blank"
+      rel="noreferrer"
+      className="group flex h-full flex-col rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-green-200 hover:shadow-lg"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-bold capitalize text-[#1b6847]">{partner.category}</span>
+        <ArrowUpRight className="shrink-0 text-gray-400 transition group-hover:text-[#1b6847]" size={18} />
+      </div>
+      <h3 className="mt-4 text-lg font-extrabold text-gray-900">{partner.name}</h3>
+      <p className="mt-2 flex-1 text-sm leading-6 text-gray-500">{partner.description}</p>
+      <p className="mt-4 text-xs text-gray-400">Verified source: {partner.sourceName}</p>
+    </a>
+  )
+}
+
+function LiveResourcePanel({ data, error, loading }) {
+  return (
+    <div className="rounded-3xl bg-[#103d2b] p-7 text-white shadow-xl sm:p-9">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="text-sm font-bold uppercase tracking-widest text-green-200">Current Kenya data</p>
+          <h2 className="mt-2 text-2xl font-extrabold">Live weather and latest population</h2>
+        </div>
+        <Globe2 className="text-[#e9bd54]" size={34} />
+      </div>
+      {loading && <p className="mt-6 text-sm text-green-100">Loading official live data...</p>}
+      {error && <p role="alert" className="mt-6 rounded-xl bg-white/10 p-4 text-sm text-green-100">{error}</p>}
+      {data && (
+        <div className="mt-7 grid gap-4 sm:grid-cols-2">
+          <a href={data.population.sourceUrl} target="_blank" rel="noreferrer" className="rounded-2xl bg-white/10 p-5 transition hover:bg-white/15">
+            <p className="text-xs font-bold uppercase tracking-wider text-green-200">Latest population · {data.population.date}</p>
+            <p className="mt-3 text-3xl font-extrabold">{Number(data.population.value).toLocaleString('en-KE')}</p>
+            <p className="mt-2 text-xs text-green-100">Source: {data.population.source}</p>
+          </a>
+          <a href={data.weather.sourceUrl} target="_blank" rel="noreferrer" className="rounded-2xl bg-white/10 p-5 transition hover:bg-white/15">
+            <p className="text-xs font-bold uppercase tracking-wider text-green-200">Nairobi weather · now</p>
+            <p className="mt-3 text-3xl font-extrabold">{data.weather.temperatureC}°C</p>
+            <p className="mt-2 text-sm text-green-100">{data.weather.relativeHumidityPercent}% relative humidity</p>
+            <p className="mt-2 text-xs text-green-100">Source: {data.weather.source}</p>
+          </a>
+        </div>
+      )}
+      {data && <p className="mt-5 text-xs text-green-200">Updated {new Date(data.fetchedAt).toLocaleString('en-KE')}</p>}
+    </div>
+  )
+}
+
 function HomePage() {
   const [search, setSearch] = useState('')
   const [reports, setReports] = useState([])
   const [reportError, setReportError] = useState('')
+  const [partners, setPartners] = useState([])
+  const [partnerError, setPartnerError] = useState('')
+  const [liveData, setLiveData] = useState(null)
+  const [liveError, setLiveError] = useState('')
+  const [liveLoading, setLiveLoading] = useState(true)
+  const [opportunities, setOpportunities] = useState([])
+  const [opportunityError, setOpportunityError] = useState('')
   const { user } = useAuth()
 
   useEffect(() => {
     getReports()
       .then(data => setReports(data.reports || []))
       .catch(() => setReportError('Verified community updates are temporarily unavailable.'))
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    getPartners()
+      .then(data => {
+        if (active) setPartners(data.partners || [])
+      })
+      .catch(() => {
+        if (active) setPartnerError('Verified partner links are temporarily unavailable.')
+      })
+
+    getLiveResourceData()
+      .then(data => {
+        if (active) setLiveData(data)
+      })
+      .catch(() => {
+        if (active) setLiveError('Live public data is temporarily unavailable.')
+      })
+      .finally(() => {
+        if (active) setLiveLoading(false)
+      })
+
+    getLiveOpportunities()
+      .then(data => {
+        if (active) setOpportunities(data.opportunities || [])
+      })
+      .catch(() => {
+        if (active) setOpportunityError('Current public-service opportunities are temporarily unavailable.')
+      })
+
+    return () => { active = false }
   }, [])
 
   const filteredServices = services.filter(service =>
@@ -384,6 +487,36 @@ function HomePage() {
           {filteredServices.length ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{filteredServices.map(service => <ServiceCard key={service.slug} service={service} />)}</div> : <p className="rounded-xl bg-gray-50 p-8 text-center text-gray-500">No matching services found.</p>}
         </section>
 
+        <section className="bg-gray-50 py-16">
+          <div className="mx-auto grid max-w-7xl gap-8 px-5 lg:grid-cols-[1fr_1.15fr]">
+            <LiveResourcePanel data={liveData} error={liveError} loading={liveLoading} />
+            <div>
+              <p className="font-bold uppercase tracking-widest text-[#1b6847]">Verified partners</p>
+              <h2 className="mt-3 text-3xl font-extrabold">Official information, in one place</h2>
+              <p className="mt-3 leading-7 text-gray-500">Browse trusted government and community sources for services, opportunities, community support and public resources.</p>
+              {partnerError && <p role="alert" className="mt-5 text-sm text-red-700">{partnerError}</p>}
+              <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                {partners.slice(0, 4).map(partner => <PartnerCard key={partner.slug} partner={partner} />)}
+              </div>
+              <Link to="/partners" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#1b6847] hover:underline">Browse all verified partners <ArrowRight size={16} /></Link>
+            </div>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-7xl px-5 py-16">
+          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <div>
+              <p className="font-bold uppercase tracking-widest text-[#1b6847]">Current opportunities</p>
+              <h2 className="mt-3 text-3xl font-extrabold">Public-service vacancies</h2>
+              <p className="mt-3 max-w-2xl leading-7 text-gray-500">Current adverts are fetched from the official Public Service Commission page and refreshed every five minutes.</p>
+            </div>
+            <a href="https://www.publicservice.go.ke/jobs/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-sm font-bold text-[#1b6847] hover:underline">Open official PSC jobs <ArrowUpRight size={16} /></a>
+          </div>
+          {opportunityError && <p role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-700">{opportunityError}</p>}
+          {!opportunityError && opportunities.length === 0 && <p className="mt-6 text-sm text-gray-500">Loading current public-service opportunities...</p>}
+          {opportunities.length > 0 && <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{opportunities.slice(0, 6).map(opportunity => <a key={opportunity.url} href={opportunity.url} target="_blank" rel="noreferrer" className="group flex h-full items-start justify-between gap-3 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-green-200 hover:shadow-lg"><div><p className="text-xs font-bold uppercase tracking-wider text-[#1b6847]">Official vacancy</p><h3 className="mt-3 font-extrabold text-gray-900">{opportunity.title}</h3><p className="mt-3 text-xs text-gray-400">{opportunity.source}</p></div><ArrowUpRight className="shrink-0 text-gray-400 transition group-hover:text-[#1b6847]" size={18} /></a>)}</div>}
+        </section>
+
         <section className="bg-green-50 py-16"><div className="mx-auto grid max-w-7xl gap-10 px-5 md:grid-cols-2 md:items-center"><div><div className="inline-flex items-center gap-2 rounded-full bg-green-100 px-4 py-2 text-sm font-bold text-[#103d2b]"><MapPin size={16} />Community first</div><h2 className="mt-5 text-3xl font-extrabold sm:text-4xl">Your community. <span className="text-[#1b6847]">Your voice.</span></h2><p className="mt-5 leading-8 text-gray-600">Mtaa Watch gives residents a place to document community challenges and follow verified progress towards solutions.</p><div className="mt-7 space-y-3">{['Report local infrastructure problems', 'Identify the affected community', 'Follow report progress', 'Read verified public updates'].map(item => <div key={item} className="flex items-center gap-3"><ShieldCheck className="shrink-0 text-[#1b6847]" size={20} /><span className="font-medium text-gray-700">{item}</span></div>)}</div><Link to="/services/mtaa-watch" className="mt-8 inline-flex items-center gap-2 rounded-xl bg-[#103d2b] px-6 py-4 font-bold text-white hover:bg-green-900">Explore Mtaa Watch <ArrowRight size={18} /></Link></div>
             <div className="rounded-3xl bg-white p-7 shadow-lg sm:p-10"><div className="flex items-center justify-between"><h3 className="text-xl font-extrabold">Recent verified reports</h3><TrendingUp className="text-[#1b6847]" /></div><p className="mt-2 text-sm text-gray-500">Only reports approved for public viewing appear here.</p><div className="mt-7 space-y-4">{reportError && <p className="text-sm text-gray-500">{reportError}</p>}{!reportError && reports.length === 0 && <div className="rounded-xl bg-gray-50 p-6 text-center"><MapPin className="mx-auto text-gray-400" size={30} /><p className="mt-3 font-semibold text-gray-700">No verified reports yet</p><p className="mt-1 text-sm text-gray-500">Verified community reports will appear here.</p></div>}{reports.slice(0, 4).map(report => <div key={report._id} className="rounded-xl border border-gray-100 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><span className="rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-[#1b6847]">{report.status}</span><span className="text-xs text-gray-400">{report.createdAt ? new Date(report.createdAt).toLocaleDateString('en-KE') : ''}</span></div><h4 className="mt-3 font-bold">{report.title}</h4><p className="mt-2 flex items-center gap-2 text-sm text-gray-500"><MapPin size={15} />{report.location}, {report.county}</p></div>)}</div></div>
           </div></section>
@@ -395,14 +528,106 @@ function HomePage() {
   )
 }
 
+function PartnersPage() {
+  const [partners, setPartners] = useState([])
+  const [category, setCategory] = useState('all')
+  const [search, setSearch] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    getPartners(category === 'all' ? undefined : category)
+      .then(data => {
+        if (active) setPartners(data.partners || [])
+      })
+      .catch(() => {
+        if (active) setError('Verified partner links are temporarily unavailable.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => { active = false }
+  }, [category])
+
+  const visiblePartners = partners.filter(partner =>
+    `${partner.name} ${partner.description} ${partner.sourceName}`.toLowerCase().includes(search.toLowerCase())
+  )
+
+  return (
+    <>
+      <Navbar />
+      <main className="min-h-[70vh] bg-gray-50 px-5 py-14">
+        <div className="mx-auto max-w-6xl">
+          <Link to="/" className="text-sm font-bold text-[#1b6847] hover:underline">← Back home</Link>
+          <div className="mt-6">
+            <p className="font-bold uppercase tracking-widest text-[#1b6847]">Verified partner directory</p>
+            <h1 className="mt-3 text-4xl font-extrabold">Official Kenyan partners</h1>
+            <p className="mt-4 max-w-3xl leading-8 text-gray-500">Use these verified links for government services, education and employment opportunities, community support and public resources.</p>
+          </div>
+          <div className="mt-8 flex flex-col gap-4 rounded-2xl bg-white p-5 shadow-sm md:flex-row md:items-center">
+            <div className="relative flex-1">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+              <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search partners..." className="w-full rounded-xl border border-gray-200 py-3 pl-11 pr-4 text-sm outline-none focus:border-green-700 focus:ring-2 focus:ring-green-100" />
+            </div>
+            <select value={category} onChange={event => {
+              setLoading(true)
+              setError('')
+              setCategory(event.target.value)
+            }} aria-label="Filter partner category" className="rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold outline-none focus:border-green-700">
+              <option value="all">All categories</option>
+              <option value="services">Services</option>
+              <option value="opportunities">Opportunities</option>
+              <option value="community">Community</option>
+              <option value="resources">Resources</option>
+            </select>
+          </div>
+          {loading && <p className="mt-8 text-sm text-gray-500">Loading verified partners...</p>}
+          {error && <p role="alert" className="mt-8 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
+          {!loading && !error && visiblePartners.length === 0 && <p className="mt-8 rounded-xl bg-white p-8 text-center text-gray-500">No matching partners were found.</p>}
+          {!loading && !error && visiblePartners.length > 0 && <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{visiblePartners.map(partner => <PartnerCard key={partner.slug} partner={partner} />)}</div>}
+        </div>
+      </main>
+      <Footer />
+    </>
+  )
+}
+
 function ServiceDetailsPage() {
   const { slug } = useParams()
   const service = services.find(item => item.slug === slug)
   const { user } = useAuth()
+  const [servicePartners, setServicePartners] = useState([])
+  const [partnerError, setPartnerError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    if (!service?.partnerCategory) return () => { active = false }
+
+    getPartners(service.partnerCategory)
+      .then(data => {
+        if (active) setServicePartners(data.partners || [])
+      })
+      .catch(() => {
+        if (active) setPartnerError('Verified partner links are temporarily unavailable.')
+      })
+
+    return () => { active = false }
+  }, [service?.partnerCategory])
+
   if (!service) return <NotFoundPage />
   const Icon = service.icon
   const target = `/workspace/${service.slug}`
-  return <><Navbar /><main className="min-h-[70vh] bg-gray-50 px-5 py-14"><div className="mx-auto max-w-4xl"><Link to="/" className="text-sm font-bold text-[#1b6847] hover:underline">← Back to all services</Link><div className="mt-6 rounded-3xl border border-gray-100 bg-white p-7 shadow-sm sm:p-10"><div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-green-50 text-[#1b6847]"><Icon size={31} /></div><p className="mt-6 text-xs font-bold uppercase tracking-widest text-[#1b6847]">{service.group}</p><h1 className="mt-2 text-3xl font-extrabold text-gray-900 sm:text-4xl">{service.name}</h1><p className="mt-4 max-w-2xl leading-8 text-gray-600">{service.description}</p><h2 className="mt-9 text-lg font-extrabold">What you can do</h2><div className="mt-4 grid gap-3 sm:grid-cols-2">{service.features.map(feature => <div key={feature} className="flex gap-3 rounded-xl bg-gray-50 p-4"><ShieldCheck size={19} className="shrink-0 text-[#1b6847]" /><span className="text-sm font-medium text-gray-700">{feature}</span></div>)}</div><div className="mt-9 rounded-2xl border border-green-100 bg-green-50 p-5"><div className="flex items-start gap-3"><LockKeyhole className="mt-0.5 shrink-0 text-[#1b6847]" /><div><h3 className="font-bold text-[#103d2b]">Sign in to access this service</h3><p className="mt-1 text-sm leading-6 text-gray-600">The service catalogue is open to everyone. Sign in or create an account to enter your personal service workspace.</p></div></div><Link to={user ? target : `/login?redirect=${encodeURIComponent(target)}`} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#103d2b] px-6 py-3 font-bold text-white hover:bg-green-900">{user ? 'Access service' : 'Sign in to continue'} <ArrowRight size={17} /></Link></div></div></div></main><Footer /></>
+  return <><Navbar /><main className="min-h-[70vh] bg-gray-50 px-5 py-14"><div className="mx-auto max-w-4xl"><Link to="/" className="text-sm font-bold text-[#1b6847] hover:underline">← Back to all services</Link><div className="mt-6 rounded-3xl border border-gray-100 bg-white p-7 shadow-sm sm:p-10"><div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-green-50 text-[#1b6847]"><Icon size={31} /></div><p className="mt-6 text-xs font-bold uppercase tracking-widest text-[#1b6847]">{service.group}</p><h1 className="mt-2 text-3xl font-extrabold text-gray-900 sm:text-4xl">{service.name}</h1><p className="mt-4 max-w-2xl leading-8 text-gray-600">{service.description}</p><h2 className="mt-9 text-lg font-extrabold">What you can do</h2><div className="mt-4 grid gap-3 sm:grid-cols-2">{service.features.map(feature => <div key={feature} className="flex gap-3 rounded-xl bg-gray-50 p-4"><ShieldCheck size={19} className="shrink-0 text-[#1b6847]" /><span className="text-sm font-medium text-gray-700">{feature}</span></div>)}</div>
+    <section className="mt-9">
+      <h2 className="text-lg font-extrabold">Verified partner links</h2>
+      <p className="mt-2 text-sm leading-6 text-gray-500">These official sources provide the information and services connected to this category.</p>
+      {partnerError && <p role="alert" className="mt-4 text-sm text-red-700">{partnerError}</p>}
+      {!partnerError && servicePartners.length === 0 && <p className="mt-4 text-sm text-gray-500">Partner links are loading...</p>}
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">{servicePartners.map(partner => <a key={partner.slug} href={partner.websiteUrl} target="_blank" rel="noreferrer" className="flex items-start justify-between gap-3 rounded-xl border border-gray-100 p-4 hover:border-green-200 hover:bg-green-50"><div><h3 className="font-bold text-gray-900">{partner.name}</h3><p className="mt-1 text-xs text-gray-500">{partner.sourceName}</p></div><ArrowUpRight className="shrink-0 text-[#1b6847]" size={18} /></a>)}</div>
+    </section>
+    <div className="mt-9 rounded-2xl border border-green-100 bg-green-50 p-5"><div className="flex items-start gap-3"><LockKeyhole className="mt-0.5 shrink-0 text-[#1b6847]" /><div><h3 className="font-bold text-[#103d2b]">Sign in to access this service</h3><p className="mt-1 text-sm leading-6 text-gray-600">The service catalogue is open to everyone. Sign in or create an account to enter your personal service workspace.</p></div></div><Link to={user ? target : `/login?redirect=${encodeURIComponent(target)}`} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#103d2b] px-6 py-3 font-bold text-white hover:bg-green-900">{user ? 'Access service' : 'Sign in to continue'} <ArrowRight size={17} /></Link></div></div></div></main><Footer /></>
 }
 
 function ProtectedRoute({ children }) {
@@ -698,6 +923,7 @@ function AppRoutes() {
     <Route path="/login" element={<AuthPage mode="login" />} />
     <Route path="/register" element={<AuthPage mode="register" />} />
     <Route path="/services/:slug" element={<ServiceDetailsPage />} />
+    <Route path="/partners" element={<PartnersPage />} />
     <Route path="/workspace/:slug" element={<ProtectedRoute><ServiceWorkspacePage /></ProtectedRoute>} />
     <Route path="/dashboard" element={<ProtectedRoute><DashboardRedirect /></ProtectedRoute>} />
     <Route path="/citizen" element={<RoleRoute allowedRoles={['citizen']}><CitizenDashboardPage /></RoleRoute>} />

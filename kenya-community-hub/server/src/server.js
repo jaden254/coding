@@ -1,5 +1,7 @@
 
 import 'dotenv/config'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import express from 'express'
 import cors from 'cors'
@@ -11,13 +13,15 @@ import connectDB from './config/database.js'
 import authRoutes from './routes/authRoutes.js'
 import reportRoutes from './routes/reportRoutes.js'
 import adminRoutes from './routes/adminRoutes.js'
+import partnerRoutes from './routes/partnerRoutes.js'
+import liveRoutes from './routes/liveRoutes.js'
 
 const app = express()
 const isProduction = process.env.NODE_ENV === 'production'
 const PORT = Number(process.env.PORT || 5000)
-const clientOrigin = process.env.CLIENT_URL || 'http://localhost:5173'
+const clientOrigin = process.env.CLIENT_URL || (isProduction ? null : 'http://localhost:5173')
 
-function validateEnvironment() {
+export function validateEnvironment() {
   const mongoURI = process.env.MONGODB_URI || process.env.MONGO_URI
   const jwtSecret = process.env.JWT_SECRET
 
@@ -29,9 +33,6 @@ function validateEnvironment() {
     throw new Error('JWT_SECRET must be at least 32 characters.')
   }
 
-  if (isProduction && !process.env.CLIENT_URL) {
-    throw new Error('CLIENT_URL is required in production.')
-  }
 }
 
 function originCheck(req, res, next) {
@@ -44,7 +45,11 @@ function originCheck(req, res, next) {
     return next()
   }
 
-  if (origin !== clientOrigin) {
+  const sameHost = origin && req.get('host')
+    ? new URL(origin).host === req.get('host')
+    : false
+
+  if (clientOrigin ? origin !== clientOrigin : !sameHost) {
     return res.status(403).json({
       success: false,
       message: 'Request origin is not allowed.'
@@ -59,7 +64,7 @@ app.disable('x-powered-by')
 app.use(helmet())
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || origin === clientOrigin) {
+    if (!origin || !clientOrigin || origin === clientOrigin) {
       return callback(null, true)
     }
 
@@ -95,6 +100,8 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes)
 app.use('/api/reports', reportLimiter, reportRoutes)
 app.use('/api/admin', adminRoutes)
+app.use('/api/partners', partnerRoutes)
+app.use('/api/live', liveRoutes)
 
 app.use((req, res) => {
   res.status(404).json({
@@ -105,6 +112,13 @@ app.use((req, res) => {
 
 app.use((error, req, res, next) => {
   console.error('Request failed:', error.message)
+
+  if (error.status === 502) {
+    return res.status(502).json({
+      success: false,
+      message: 'A live data source is temporarily unavailable.'
+    })
+  }
 
   if (error.message === 'Request origin is not allowed.') {
     return res.status(403).json({
@@ -133,4 +147,11 @@ const startServer = async () => {
   }
 }
 
-startServer()
+const isMainModule = process.argv[1]
+  && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])
+
+if (isMainModule) {
+  startServer()
+}
+
+export default app

@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "create-admin": "node src/createAdmin.js"
+    "create-admin": "node src/createAdmin.js",
+    "seed-partners": "node src/seedPartners.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

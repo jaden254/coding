@@ -45,6 +45,19 @@ export function getReports() {
   return request('/reports')
 }
 
+export function getPartners(category) {
+  const query = category ? `?category=${encodeURIComponent(category)}` : ''
+  return request(`/partners${query}`)
+}
+
+export function getLiveResourceData() {
+  return request('/live/resources')
+}
+
+export function getLiveOpportunities() {
+  return request('/live/opportunities')
+}
+
 export function getMyReports() {
   return request('/reports/mine')
 }
