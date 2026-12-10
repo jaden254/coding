@@ -45,6 +45,12 @@ export default function KenyaLocationMap({ latitude, longitude, onChange }) {
       : null,
     [latitude, longitude]
   )
+  const earthUrl = position
+    ? `https://earth.google.com/web/@${position[0]},${position[1]},1000a,2500d,35y,0h,45t,0r`
+    : null
+  const satelliteUrl = position
+    ? `https://www.google.com/maps/@${position[0]},${position[1]},18z/data=!3m1!1e3`
+    : null
 
   function locate() {
     if (!navigator.geolocation) return
@@ -65,8 +71,12 @@ export default function KenyaLocationMap({ latitude, longitude, onChange }) {
   return (
     <div className="overflow-hidden rounded-2xl border border-gray-200">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 bg-white px-4 py-3">
-        <div><p className="text-sm font-bold text-gray-800">Precise Kenya location</p><p className="mt-1 text-xs text-gray-500">Click the map or drag the marker. Coordinates are stored to six decimal places.</p></div>
-        <button type="button" onClick={locate} disabled={locating} className="rounded-lg border border-green-200 px-3 py-2 text-xs font-bold text-[#1b6847] disabled:opacity-60">{locating ? 'Locating...' : 'Use my location'}</button>
+        <div><p className="text-sm font-bold text-gray-800">Precise Kenya location</p><p className="mt-1 text-xs text-gray-500">Click the map or drag the marker. Open the exact point in Google Earth for satellite and 3D viewing.</p></div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={locate} disabled={locating} className="rounded-lg border border-green-200 px-3 py-2 text-xs font-bold text-[#1b6847] disabled:opacity-60">{locating ? 'Locating...' : 'Use my location'}</button>
+          {earthUrl && <a href={earthUrl} target="_blank" rel="noreferrer" className="rounded-lg bg-[#103d2b] px-3 py-2 text-xs font-bold text-white hover:bg-green-900">Open Google Earth 3D</a>}
+          {satelliteUrl && <a href={satelliteUrl} target="_blank" rel="noreferrer" className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">Google Maps satellite</a>}
+        </div>
       </div>
       <div className="h-72">
         <MapContainer
@@ -106,6 +116,7 @@ export default function KenyaLocationMap({ latitude, longitude, onChange }) {
       <div className="flex flex-wrap gap-4 bg-gray-50 px-4 py-3 text-xs text-gray-600">
         <span>Latitude: <strong>{latitude ?? 'Not selected'}</strong></span>
         <span>Longitude: <strong>{longitude ?? 'Not selected'}</strong></span>
+        {!position && <span className="text-gray-500">Select a point to enable Google Earth 3D and satellite links.</span>}
       </div>
     </div>
   )
