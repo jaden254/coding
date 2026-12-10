@@ -42,6 +42,8 @@ import {
 import {
   registerUser,
   loginUser,
+  requestPasswordReset,
+  resetPassword,
   getCurrentUser,
   logoutUser,
   getReports,
@@ -49,12 +51,18 @@ import {
   getLiveResourceData,
   getLiveOpportunities,
   getMyReports,
+  getMyServiceSubmissions,
   getAdminReports,
+  getAdminServiceSubmissions,
   updateReportStatus,
+  updateServiceSubmissionStatus,
   getAdminUsers,
   updateUserRole
 } from './services/api'
 import ReportForm from './components/ReportForm'
+import ServiceSubmissionForm from './components/ServiceSubmissionForm'
+import ServiceSubmissionList from './components/ServiceSubmissionList'
+import ServiceSubmissionReviewTable from './components/ServiceSubmissionReviewTable'
 
 const services = [
   {
@@ -675,8 +683,79 @@ function AuthPage({ mode }) {
   return <div className="flex min-h-screen flex-col bg-gray-50"><Navbar /><main className="flex flex-1 items-center justify-center px-5 py-14"><div className="grid w-full max-w-5xl overflow-hidden rounded-3xl bg-white shadow-xl md:grid-cols-2"><div className="hidden bg-[#103d2b] p-10 text-white md:flex md:flex-col md:justify-between"><div><Globe2 className="text-[#e9bd54]" size={42} /><h1 className="mt-8 text-3xl font-extrabold">Your community. Your opportunities. Your Kenya.</h1><p className="mt-5 leading-8 text-green-100">One account gives you access to your Kenya Community Hub workspace and community services.</p></div><p className="text-sm text-green-100">Connecting communities. Creating solutions.</p></div><div className="p-7 sm:p-10"><p className="text-sm font-bold uppercase tracking-widest text-[#1b6847]">Kenya Community Hub</p><h2 className="mt-3 text-3xl font-extrabold">{isRegister ? 'Create your account' : 'Welcome back'}</h2><p className="mt-2 text-sm leading-6 text-gray-500">{isRegister ? 'Join the community and access your service workspace.' : 'Sign in to continue to the service you selected.'}</p>
       <form onSubmit={handleSubmit} className="mt-8 space-y-5">{isRegister && <div><label htmlFor="auth-name" className="mb-2 block text-sm font-bold text-gray-700">Full name</label><input id="auth-name" autoComplete="name" required minLength={2} maxLength={80} value={name} onChange={event => setName(event.target.value)} className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none focus:border-green-700 focus:ring-2 focus:ring-green-100" placeholder="Enter your name" /></div>}<div><label htmlFor="auth-email" className="mb-2 block text-sm font-bold text-gray-700">Email address</label><input id="auth-email" type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none focus:border-green-700 focus:ring-2 focus:ring-green-100" placeholder="you@example.com" /></div><div><label htmlFor="auth-password" className="mb-2 block text-sm font-bold text-gray-700">Password</label><input id="auth-password" type="password" autoComplete={isRegister ? 'new-password' : 'current-password'} required minLength={isRegister ? 12 : 1} maxLength={128} value={password} onChange={event => setPassword(event.target.value)} className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none focus:border-green-700 focus:ring-2 focus:ring-green-100" placeholder={isRegister ? 'At least 12 characters' : 'Enter your password'} /></div>
         {error && <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</div>}<button type="submit" disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#103d2b] px-5 py-3.5 font-bold text-white hover:bg-green-900 disabled:cursor-not-allowed disabled:opacity-60">{busy ? 'Please wait...' : isRegister ? 'Create account' : 'Sign in'} <ArrowRight size={17} /></button></form>
+      {!isRegister && <p className="mt-5 text-right text-sm"><Link className="font-bold text-[#1b6847] hover:underline" to="/forgot-password">Forgot your password?</Link></p>}
       <p className="mt-6 text-center text-sm text-gray-500">{isRegister ? 'Already have an account?' : "Don't have an account?"} <Link className="font-bold text-[#1b6847] hover:underline" to={isRegister ? `/login?redirect=${encodeURIComponent(redirectTo)}` : `/register?redirect=${encodeURIComponent(redirectTo)}`}>{isRegister ? 'Sign in' : 'Create one'}</Link></p><p className="mt-6 text-xs leading-5 text-gray-400">Use an email address you can access. Never share your password with anyone.</p>
       </div></div></main><Footer /></div>
+}
+
+function ForgotPasswordPage() {
+  const [email, setEmail] = useState('')
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  const [resetLink, setResetLink] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    setError('')
+    setMessage('')
+    setResetLink('')
+    setBusy(true)
+    try {
+      const data = await requestPasswordReset(email.trim())
+      setMessage(data.message)
+      if (data.resetUrl) setResetLink(data.resetUrl)
+    } catch (err) {
+      setError(err.message || 'Could not request a password reset.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <div className="flex min-h-screen flex-col bg-gray-50"><Navbar /><main className="flex flex-1 items-center justify-center px-5 py-14"><div className="w-full max-w-lg rounded-3xl bg-white p-7 shadow-xl sm:p-10"><p className="text-sm font-bold uppercase tracking-widest text-[#1b6847]">Account recovery</p><h1 className="mt-3 text-3xl font-extrabold">Forgot your password?</h1><p className="mt-3 text-sm leading-6 text-gray-500">Enter your account email. We will send a secure reset link if an account exists.</p>
+    <form onSubmit={handleSubmit} className="mt-8 space-y-5"><div><label htmlFor="forgot-email" className="mb-2 block text-sm font-bold text-gray-700">Email address</label><input id="forgot-email" type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none focus:border-green-700 focus:ring-2 focus:ring-green-100" placeholder="you@example.com" /></div>{error && <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</div>}{message && <div role="status" className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{message}</div>}<button type="submit" disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#103d2b] px-5 py-3.5 font-bold text-white hover:bg-green-900 disabled:cursor-not-allowed disabled:opacity-60">{busy ? 'Please wait...' : 'Send reset link'} <ArrowRight size={17} /></button></form>
+    {resetLink && <div className="mt-5 rounded-xl bg-yellow-50 p-4 text-sm text-yellow-900"><p className="font-bold">Development reset link</p><a href={resetLink} className="mt-2 block break-all underline">{resetLink}</a></div>}
+    <p className="mt-6 text-center text-sm text-gray-500"><Link className="font-bold text-[#1b6847] hover:underline" to="/login">Back to sign in</Link></p>
+  </div></main><Footer /></div>
+}
+
+function ResetPasswordPage() {
+  const { token } = useParams()
+  const navigate = useNavigate()
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    setError('')
+    setMessage('')
+    if (password.length < 12) {
+      setError('Your password must contain at least 12 characters.')
+      return
+    }
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.')
+      return
+    }
+    setBusy(true)
+    try {
+      const data = await resetPassword(token, password)
+      setMessage(data.message)
+      setTimeout(() => navigate('/login', { replace: true }), 1500)
+    } catch (err) {
+      setError(err.message || 'Could not reset your password.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <div className="flex min-h-screen flex-col bg-gray-50"><Navbar /><main className="flex flex-1 items-center justify-center px-5 py-14"><div className="w-full max-w-lg rounded-3xl bg-white p-7 shadow-xl sm:p-10"><p className="text-sm font-bold uppercase tracking-widest text-[#1b6847]">Account recovery</p><h1 className="mt-3 text-3xl font-extrabold">Create a new password</h1><p className="mt-3 text-sm leading-6 text-gray-500">Choose a strong password containing at least 12 characters.</p>
+    <form onSubmit={handleSubmit} className="mt-8 space-y-5"><div><label htmlFor="reset-password" className="mb-2 block text-sm font-bold text-gray-700">New password</label><input id="reset-password" type="password" autoComplete="new-password" required minLength={12} maxLength={128} value={password} onChange={event => setPassword(event.target.value)} className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none focus:border-green-700 focus:ring-2 focus:ring-green-100" /></div><div><label htmlFor="reset-confirm-password" className="mb-2 block text-sm font-bold text-gray-700">Confirm new password</label><input id="reset-confirm-password" type="password" autoComplete="new-password" required minLength={12} maxLength={128} value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none focus:border-green-700 focus:ring-2 focus:ring-green-100" /></div>{error && <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</div>}{message && <div role="status" className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{message}</div>}<button type="submit" disabled={busy || Boolean(message)} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#103d2b] px-5 py-3.5 font-bold text-white hover:bg-green-900 disabled:cursor-not-allowed disabled:opacity-60">{busy ? 'Please wait...' : 'Reset password'} <ArrowRight size={17} /></button></form>
+    <p className="mt-6 text-center text-sm text-gray-500"><Link className="font-bold text-[#1b6847] hover:underline" to="/login">Back to sign in</Link></p>
+  </div></main><Footer /></div>
 }
 
 function ReportList({ reports, loading, onRefresh }) {
@@ -692,28 +771,55 @@ function ServiceWorkspacePage() {
   const [reports, setReports] = useState([])
   const [reportsLoading, setReportsLoading] = useState(true)
   const [reportsError, setReportsError] = useState('')
+  const [submissions, setSubmissions] = useState([])
+  const [submissionsLoading, setSubmissionsLoading] = useState(true)
+  const [submissionsError, setSubmissionsError] = useState('')
+  const [servicePartners, setServicePartners] = useState([])
+  const [partnerError, setPartnerError] = useState('')
   const [refreshKey, setRefreshKeyState] = useState(0)
   const setRefreshKey = updater => {
     setReportsLoading(true)
+    setSubmissionsLoading(true)
     setRefreshKeyState(updater)
   }
 
   useEffect(() => {
-    if (slug !== 'mtaa-watch') return
-    getMyReports()
-      .then(data => setReports(data.reports || []))
-      .catch(error => setReportsError(error.message || 'Could not load your reports.'))
-      .finally(() => setReportsLoading(false))
-  }, [slug, refreshKey])
+    let active = true
+    if (slug === 'mtaa-watch') {
+      getMyReports()
+        .then(data => { if (active) setReports(data.reports || []) })
+        .catch(error => { if (active) setReportsError(error.message || 'Could not load your reports.') })
+        .finally(() => { if (active) setReportsLoading(false) })
+    } else {
+      Promise.all([
+        getMyServiceSubmissions(),
+        getPartners(service?.partnerCategory)
+      ])
+        .then(([submissionData, partnerData]) => {
+          if (!active) return
+          setSubmissions(submissionData.submissions || [])
+          setServicePartners(partnerData.partners || [])
+        })
+        .catch(error => {
+          if (!active) return
+          setSubmissionsError(error.message || 'Could not load your service requests.')
+          setPartnerError('Official partner links are temporarily unavailable.')
+        })
+        .finally(() => { if (active) setSubmissionsLoading(false) })
+    }
+
+    return () => { active = false }
+  }, [slug, refreshKey, service?.partnerCategory])
 
   if (!service) return <NotFoundPage />
   const Icon = service.icon
   return <><Navbar /><main className="min-h-[70vh] bg-gray-50 px-5 py-12"><div className="mx-auto max-w-6xl"><div className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-sm font-bold text-[#1b6847]">YOUR SERVICE WORKSPACE</p><h1 className="mt-2 text-3xl font-extrabold">{service.name}</h1><p className="mt-2 text-gray-500">Welcome, {user?.name || 'community member'}.</p></div><Link to="/dashboard" className="rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-bold text-gray-700 hover:bg-gray-50">My dashboard</Link></div>
-      {slug === 'mtaa-watch' ? <div className="mt-8 grid gap-7 lg:grid-cols-2"><section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm"><div className="flex items-center gap-3"><div className="rounded-xl bg-green-50 p-3 text-[#1b6847]"><Icon size={24} /></div><div><h2 className="text-xl font-extrabold">Submit a community report</h2><p className="text-sm text-gray-500">Describe a local issue for moderation.</p></div></div><div className="mt-6"><ReportForm /></div></section><section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm"><div className="flex items-center justify-between gap-3"><div><h2 className="text-xl font-extrabold">My reports</h2><p className="mt-1 text-sm text-gray-500">Track the progress of your submissions.</p></div><button onClick={() => setRefreshKey(value => value + 1)} className="rounded-lg p-2 text-[#1b6847] hover:bg-green-50" aria-label="Refresh reports"><RefreshCw size={18} /></button></div>{reportsError && <p role="alert" className="mt-4 text-sm text-red-600">{reportsError}</p>}<div className="mt-6"><ReportList reports={reports} loading={reportsLoading} onRefresh={() => setRefreshKey(value => value + 1)} /></div></section></div> : <div className="mt-8 rounded-2xl border border-gray-100 bg-white p-7 shadow-sm sm:p-10"><div className="flex items-center gap-3"><div className="rounded-xl bg-green-50 p-3 text-[#1b6847]"><Icon size={25} /></div><div><h2 className="text-xl font-extrabold">Welcome to {service.name}</h2><p className="text-sm text-gray-500">Your account is signed in and this service workspace is open.</p></div></div><p className="mt-6 max-w-3xl leading-7 text-gray-600">{service.description}</p><h3 className="mt-7 font-extrabold">Service areas</h3><div className="mt-3 grid gap-3 md:grid-cols-2">{service.features.map(item => <div key={item} className="flex gap-3 rounded-xl bg-gray-50 p-4"><ShieldCheck size={18} className="shrink-0 text-[#1b6847]" /><span className="text-sm font-medium text-gray-700">{item}</span></div>)}</div><div className="mt-7 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900"><strong>Service rollout note:</strong> This service page and sign-in access are active. Its live listings, submissions and database features still need their own backend module. Mtaa Watch is currently the service connected to report submission and tracking.</div><Link to="/dashboard" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#103d2b] px-5 py-3 font-bold text-white hover:bg-green-900">Return to dashboard <ArrowRight size={17} /></Link></div>}
+      {slug === 'mtaa-watch' ? <div className="mt-8 grid gap-7 lg:grid-cols-2"><section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm"><div className="flex items-center gap-3"><div className="rounded-xl bg-green-50 p-3 text-[#1b6847]"><Icon size={24} /></div><div><h2 className="text-xl font-extrabold">Submit a community report</h2><p className="text-sm text-gray-500">Describe a local issue for moderation.</p></div></div><div className="mt-6"><ReportForm /></div></section><section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm"><div className="flex items-center justify-between gap-3"><div><h2 className="text-xl font-extrabold">My reports</h2><p className="mt-1 text-sm text-gray-500">Track the progress of your submissions.</p></div><button onClick={() => setRefreshKey(value => value + 1)} className="rounded-lg p-2 text-[#1b6847] hover:bg-green-50" aria-label="Refresh reports"><RefreshCw size={18} /></button></div>{reportsError && <p role="alert" className="mt-4 text-sm text-red-600">{reportsError}</p>}<div className="mt-6"><ReportList reports={reports} loading={reportsLoading} onRefresh={() => setRefreshKey(value => value + 1)} /></div></section></div> : <div className="mt-8 grid gap-7 lg:grid-cols-2"><section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm"><div className="flex items-center gap-3"><div className="rounded-xl bg-green-50 p-3 text-[#1b6847]"><Icon size={24} /></div><div><h2 className="text-xl font-extrabold">Submit a {service.name} request</h2><p className="text-sm text-gray-500">Save a request to your account for follow-up.</p></div></div><div className="mt-6"><ServiceSubmissionForm serviceSlug={slug} onSubmitted={() => setRefreshKey(value => value + 1)} /></div></section><section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm"><div className="flex items-center justify-between gap-3"><div><h2 className="text-xl font-extrabold">My service requests</h2><p className="mt-1 text-sm text-gray-500">Track requests submitted from this workspace.</p></div><button onClick={() => setRefreshKey(value => value + 1)} className="rounded-lg p-2 text-[#1b6847] hover:bg-green-50" aria-label="Refresh service requests"><RefreshCw size={18} /></button></div>{submissionsError && <p role="alert" className="mt-4 text-sm text-red-600">{submissionsError}</p>}<ServiceSubmissionList submissions={submissions.filter(item => item.serviceSlug === slug)} loading={submissionsLoading} onRefresh={() => setRefreshKey(value => value + 1)} /></section><section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm lg:col-span-2"><h2 className="text-xl font-extrabold">Official partner sources</h2><p className="mt-2 text-sm text-gray-500">Verified official information connected to this service category.</p>{partnerError && <p role="alert" className="mt-4 text-sm text-red-600">{partnerError}</p>}<div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{servicePartners.map(partner => <a key={partner.slug} href={partner.websiteUrl} target="_blank" rel="noreferrer" className="flex items-start justify-between gap-3 rounded-xl border border-gray-100 p-4 hover:border-green-200 hover:bg-green-50"><div><h3 className="font-bold text-gray-900">{partner.name}</h3><p className="mt-1 text-xs text-gray-500">{partner.sourceName}</p></div><ArrowUpRight className="shrink-0 text-[#1b6847]" size={18} /></a>)}</div></section></div>}
     </div></main><Footer /></>
 }
 
 const REPORT_STATUSES = ['Pending', 'Under Review', 'Verified', 'Forwarded', 'In Progress', 'Resolved', 'Rejected']
+const SERVICE_SUBMISSION_STATUSES = ['Pending', 'Under Review', 'Forwarded', 'In Progress', 'Resolved', 'Rejected']
 
 function RoleRoute({ allowedRoles, children }) {
   const { user, loading } = useAuth()
@@ -797,16 +903,25 @@ function ModeratorDashboardPage() {
   const { user } = useAuth()
   const [reports, setReports] = useState([])
   const [statusOptions, setStatusOptions] = useState(REPORT_STATUSES)
+  const [serviceSubmissions, setServiceSubmissions] = useState([])
+  const [serviceStatusOptions, setServiceStatusOptions] = useState(SERVICE_SUBMISSION_STATUSES)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busyReportId, setBusyReportId] = useState('')
+  const [busySubmissionId, setBusySubmissionId] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     let active = true
-    getAdminReports()
-      .then(data => { if (active) { setReports(data.reports || []); setStatusOptions(data.statuses?.length ? data.statuses : REPORT_STATUSES) } })
+    Promise.all([getAdminReports(), getAdminServiceSubmissions()])
+      .then(([reportData, submissionData]) => {
+        if (!active) return
+        setReports(reportData.reports || [])
+        setStatusOptions(reportData.statuses?.length ? reportData.statuses : REPORT_STATUSES)
+        setServiceSubmissions(submissionData.submissions || [])
+        setServiceStatusOptions(submissionData.statuses?.length ? submissionData.statuses : SERVICE_SUBMISSION_STATUSES)
+      })
       .catch(err => { if (active) setError(err.message || 'Could not load the moderation queue.') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
@@ -827,12 +942,28 @@ function ModeratorDashboardPage() {
     }
   }
 
+  async function changeServiceSubmissionStatus(submissionId, status) {
+    setError('')
+    setNotice('')
+    setBusySubmissionId(submissionId)
+    try {
+      await updateServiceSubmissionStatus(submissionId, status)
+      setServiceSubmissions(current => current.map(item => item._id === submissionId ? { ...item, status } : item))
+      setNotice('Service request status updated successfully.')
+    } catch (err) {
+      setError(err.message || 'Could not update the service request status.')
+    } finally {
+      setBusySubmissionId('')
+    }
+  }
+
   const openCount = reports.filter(report => !['resolved', 'rejected'].includes(String(report.status).toLowerCase())).length
   return <><Navbar /><main className="min-h-[70vh] bg-gray-50 px-5 py-12"><div className="mx-auto max-w-7xl">
     <DashboardHeading user={user} eyebrow="Moderation workspace" title="Community report review" description="Review incoming community reports and keep their progress status accurate." />
     <section className="mt-8 grid gap-4 sm:grid-cols-3"><MetricCard label="Reports in queue" value={loading ? '—' : reports.length} /><MetricCard label="Still active" value={loading ? '—' : openCount} /><MetricCard label="Completed or rejected" value={loading ? '—' : reports.length - openCount} /></section>
     {error && <div role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</div>}{notice && <div role="status" className="mt-6 rounded-xl bg-green-50 p-4 text-sm text-green-800">{notice}</div>}
     <section className="mt-10 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-extrabold">Report moderation queue</h2><p className="mt-1 text-sm text-gray-500">Use the status selector after reviewing the report. Keep decisions factual and respectful.</p></div><button onClick={() => setReloadKey(value => value + 1)} className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-bold hover:bg-gray-50">Refresh queue</button></div>{loading ? <p className="mt-6 text-sm text-gray-500">Loading reports...</p> : <ReportReviewTable reports={reports} onStatusChange={changeStatus} busyReportId={busyReportId} statuses={statusOptions} />}</section>
+    <section className="mt-10 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm"><h2 className="text-xl font-extrabold">Service request review</h2><p className="mt-1 text-sm text-gray-500">Review requests submitted through all service workspaces.</p>{loading ? <p className="mt-6 text-sm text-gray-500">Loading service requests...</p> : <ServiceSubmissionReviewTable submissions={serviceSubmissions} onStatusChange={changeServiceSubmissionStatus} busySubmissionId={busySubmissionId} statuses={serviceStatusOptions} />}</section>
   </div></main><Footer /></>
 }
 
@@ -841,21 +972,26 @@ function AdminDashboardPage() {
   const [reports, setReports] = useState([])
   const [users, setUsers] = useState([])
   const [statusOptions, setStatusOptions] = useState(REPORT_STATUSES)
+  const [serviceSubmissions, setServiceSubmissions] = useState([])
+  const [serviceStatusOptions, setServiceStatusOptions] = useState(SERVICE_SUBMISSION_STATUSES)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busyReportId, setBusyReportId] = useState('')
+  const [busySubmissionId, setBusySubmissionId] = useState('')
   const [busyUserId, setBusyUserId] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     let active = true
-    Promise.all([getAdminReports(), getAdminUsers()])
-      .then(([reportData, userData]) => {
+    Promise.all([getAdminReports(), getAdminUsers(), getAdminServiceSubmissions()])
+      .then(([reportData, userData, submissionData]) => {
         if (!active) return
         setReports(reportData.reports || [])
         setStatusOptions(reportData.statuses?.length ? reportData.statuses : REPORT_STATUSES)
         setUsers(userData.users || [])
+        setServiceSubmissions(submissionData.submissions || [])
+        setServiceStatusOptions(submissionData.statuses?.length ? submissionData.statuses : SERVICE_SUBMISSION_STATUSES)
       })
       .catch(err => { if (active) setError(err.message || 'Could not load administrator information.') })
       .finally(() => { if (active) setLoading(false) })
@@ -874,6 +1010,21 @@ function AdminDashboardPage() {
       setError(err.message || 'Could not update the report status.')
     } finally {
       setBusyReportId('')
+    }
+  }
+
+  async function changeServiceSubmissionStatus(submissionId, status) {
+    setError('')
+    setNotice('')
+    setBusySubmissionId(submissionId)
+    try {
+      await updateServiceSubmissionStatus(submissionId, status)
+      setServiceSubmissions(current => current.map(item => item._id === submissionId ? { ...item, status } : item))
+      setNotice('Service request status updated successfully.')
+    } catch (err) {
+      setError(err.message || 'Could not update the service request status.')
+    } finally {
+      setBusySubmissionId('')
     }
   }
 
@@ -909,6 +1060,7 @@ function AdminDashboardPage() {
       {loading ? <p className="mt-6 text-sm text-gray-500">Loading user accounts...</p> : users.length === 0 ? <p className="mt-6 rounded-xl bg-gray-50 p-6 text-sm text-gray-600">No accounts are available yet.</p> : <div className="mt-6 overflow-x-auto"><table className="w-full min-w-[740px] text-left text-sm"><thead><tr className="border-b text-xs uppercase tracking-wider text-gray-400"><th className="px-3 py-3">Name</th><th className="px-3 py-3">Email</th><th className="px-3 py-3">Current role</th><th className="px-3 py-3">Change role</th><th className="px-3 py-3">Account</th></tr></thead><tbody>{users.map(person => <tr key={person._id} className="border-b border-gray-100"><td className="px-3 py-4 font-semibold">{person.name}</td><td className="px-3 py-4">{person.email}</td><td className="px-3 py-4 capitalize">{person.role}</td><td className="px-3 py-4">{person.role === 'admin' || person._id === (user?._id || user?.id) ? <span className="text-xs text-gray-400">Protected account</span> : <select aria-label={`Change role for ${person.name}`} disabled={busyUserId === person._id} value={person.role} onChange={event => changeUserRole(person, event.target.value)} className="rounded-lg border border-gray-200 px-2 py-2 text-xs outline-none focus:border-green-700 disabled:opacity-50"><option value="citizen">Citizen</option><option value="moderator">Moderator</option></select>}</td><td className="px-3 py-4"><span className={`rounded-full px-3 py-1 text-xs font-bold ${person.isActive === false ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}`}>{person.isActive === false ? 'Inactive' : 'Active'}</span></td></tr>)}</tbody></table></div>}
     </section>
     <section className="mt-10 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm"><h2 className="text-xl font-extrabold">Community report oversight</h2><p className="mt-1 text-sm text-gray-500">Administrators can review the report queue and update progress status.</p>{loading ? <p className="mt-6 text-sm text-gray-500">Loading reports...</p> : <ReportReviewTable reports={reports} onStatusChange={changeStatus} busyReportId={busyReportId} statuses={statusOptions} />}</section>
+    <section className="mt-10 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm"><h2 className="text-xl font-extrabold">Service request oversight</h2><p className="mt-1 text-sm text-gray-500">Review requests submitted through all service workspaces.</p>{loading ? <p className="mt-6 text-sm text-gray-500">Loading service requests...</p> : <ServiceSubmissionReviewTable submissions={serviceSubmissions} onStatusChange={changeServiceSubmissionStatus} busySubmissionId={busySubmissionId} statuses={serviceStatusOptions} />}</section>
     <p className="mt-6 text-xs leading-5 text-gray-400">Role changes are protected by the server. This page is not a substitute for server-side authorization.</p>
   </div></main><Footer /></>
 }
@@ -922,6 +1074,8 @@ function AppRoutes() {
     <Route path="/" element={<HomePage />} />
     <Route path="/login" element={<AuthPage mode="login" />} />
     <Route path="/register" element={<AuthPage mode="register" />} />
+    <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+    <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
     <Route path="/services/:slug" element={<ServiceDetailsPage />} />
     <Route path="/partners" element={<PartnersPage />} />
     <Route path="/workspace/:slug" element={<ProtectedRoute><ServiceWorkspacePage /></ProtectedRoute>} />

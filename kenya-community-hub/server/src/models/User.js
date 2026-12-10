@@ -25,6 +25,16 @@ const userSchema = new mongoose.Schema(
       select: false
     },
 
+    resetPasswordTokenHash: {
+      type: String,
+      select: false
+    },
+
+    resetPasswordExpires: {
+      type: Date,
+      select: false
+    },
+
     role: {
       type: String,
       enum: ['citizen', 'moderator', 'admin'],

@@ -40,6 +40,31 @@ export function logoutUser() {
   return request('/auth/logout', { method: 'POST' })
 }
 
+export function submitServiceSubmission(submission) {
+  return request('/service-submissions', {
+    method: 'POST',
+    body: JSON.stringify(submission)
+  })
+}
+
+export function getMyServiceSubmissions() {
+  return request('/service-submissions/mine')
+}
+
+export function requestPasswordReset(email) {
+  return request('/auth/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({ email })
+  })
+}
+
+export function resetPassword(token, password) {
+  return request('/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify({ token, password })
+  })
+}
+
 // Citizen reports
 export function getReports() {
   return request('/reports')
@@ -72,6 +97,17 @@ export function submitReport(reportData) {
 // Moderator and administrator reports
 export function getAdminReports() {
   return request('/admin/reports')
+}
+
+export function getAdminServiceSubmissions() {
+  return request('/admin/service-submissions')
+}
+
+export function updateServiceSubmissionStatus(submissionId, status) {
+  return request(`/admin/service-submissions/${encodeURIComponent(submissionId)}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status })
+  })
 }
 
 export function updateReportStatus(reportId, status) {

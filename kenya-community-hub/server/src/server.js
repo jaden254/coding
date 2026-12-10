@@ -15,6 +15,7 @@ import reportRoutes from './routes/reportRoutes.js'
 import adminRoutes from './routes/adminRoutes.js'
 import partnerRoutes from './routes/partnerRoutes.js'
 import liveRoutes from './routes/liveRoutes.js'
+import serviceSubmissionRoutes from './routes/serviceSubmissionRoutes.js'
 
 const app = express()
 const isProduction = process.env.NODE_ENV === 'production'
@@ -99,6 +100,7 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/auth', authRoutes)
 app.use('/api/reports', reportLimiter, reportRoutes)
+app.use('/api/service-submissions', reportLimiter, serviceSubmissionRoutes)
 app.use('/api/admin', adminRoutes)
 app.use('/api/partners', partnerRoutes)
 app.use('/api/live', liveRoutes)

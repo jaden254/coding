@@ -2,6 +2,7 @@ import { Router } from 'express'
 import mongoose from 'mongoose'
 import { z } from 'zod'
 import Report from '../models/Report.js'
+import ServiceSubmission from '../models/ServiceSubmission.js'
 import User from '../models/User.js'
 import { protect, authorize } from '../middleware/authMiddleware.js'
 
@@ -57,6 +58,7 @@ router.patch('/reports/:id/status', authorize('moderator', 'admin'), async (req,
       message: 'Unsupported report status.',
       allowedStatuses
     })
+
   }
 
   try {
@@ -71,6 +73,51 @@ router.patch('/reports/:id/status', authorize('moderator', 'admin'), async (req,
   } catch (error) {
     console.error('Report status update failed:', error.message)
     return res.status(500).json({ message: 'Could not update report status.' })
+  }
+})
+
+router.get('/service-submissions', authorize('moderator', 'admin'), async (req, res) => {
+  try {
+    const submissions = await ServiceSubmission.find()
+      .populate('submittedBy', 'name email')
+      .sort({ createdAt: -1 })
+      .limit(300)
+
+    const statuses = ServiceSubmission.schema.path('status')?.enumValues || []
+    return res.json({ submissions, statuses })
+  } catch (error) {
+    console.error('Admin service submission list failed:', error.message)
+    return res.status(500).json({ message: 'Could not load service requests.' })
+  }
+})
+
+router.patch('/service-submissions/:id/status', authorize('moderator', 'admin'), async (req, res) => {
+  if (!validObjectId(req.params.id)) {
+    return res.status(400).json({ message: 'Invalid service request ID.' })
+  }
+
+  const parsed = statusSchema.safeParse(req.body)
+  if (!parsed.success) {
+    return res.status(400).json({ message: 'Provide a valid service request status.' })
+  }
+
+  const allowedStatuses = ServiceSubmission.schema.path('status')?.enumValues || []
+  if (!allowedStatuses.includes(parsed.data.status)) {
+    return res.status(400).json({ message: 'Unsupported service request status.' })
+  }
+
+  try {
+    const submission = await ServiceSubmission.findByIdAndUpdate(
+      req.params.id,
+      { status: parsed.data.status },
+      { new: true, runValidators: true }
+    ).populate('submittedBy', 'name email')
+
+    if (!submission) return res.status(404).json({ message: 'Service request not found.' })
+    return res.json({ message: 'Service request status updated.', submission })
+  } catch (error) {
+    console.error('Service request status update failed:', error.message)
+    return res.status(500).json({ message: 'Could not update service request status.' })
   }
 })
 
