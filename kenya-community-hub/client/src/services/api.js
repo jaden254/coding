@@ -1,0 +1,81 @@
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
+
+async function request(path, options = {}) {
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers
+    }
+  })
+
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    throw new Error(data.message || data.error || `Request failed: ${response.status}`)
+  }
+  return data
+}
+
+// Authentication
+export function registerUser(details) {
+  return request('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify(details)
+  })
+}
+
+export function loginUser(credentials) {
+  return request('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify(credentials)
+  })
+}
+
+export function getCurrentUser() {
+  return request('/auth/me')
+}
+
+export function logoutUser() {
+  return request('/auth/logout', { method: 'POST' })
+}
+
+// Citizen reports
+export function getReports() {
+  return request('/reports')
+}
+
+export function getMyReports() {
+  return request('/reports/mine')
+}
+
+export function submitReport(reportData) {
+  return request('/reports', {
+    method: 'POST',
+    body: JSON.stringify(reportData)
+  })
+}
+
+// Moderator and administrator reports
+export function getAdminReports() {
+  return request('/admin/reports')
+}
+
+export function updateReportStatus(reportId, status) {
+  return request(`/admin/reports/${encodeURIComponent(reportId)}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status })
+  })
+}
+
+// Administrator user management
+export function getAdminUsers() {
+  return request('/admin/users')
+}
+
+export function updateUserRole(userId, role) {
+  return request(`/admin/users/${encodeURIComponent(userId)}/role`, {
+    method: 'PATCH',
+    body: JSON.stringify({ role })
+  })
+}
